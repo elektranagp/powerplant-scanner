@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>PowerPlant Security Scanner</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .login-screen, .registration-screen, .main-screen, .admin-screen {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            display: none;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .login-screen.active, .registration-screen.active, .main-screen.active, .admin-screen.active {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            color: #764ba2;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        h3 {
+            color: #764ba2;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .logo {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            color: white;
+        }
+
+        .fingerprint-area {
+            width: 150px;
+            height: 150px;
+            margin: 30px auto;
+            border: 3px dashed #667eea;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 60px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .fingerprint-area:hover {
+            background: rgba(102, 126, 234, 0.1);
+            transform: scale(1.05);
+        }
+
+        .fingerprint-area.success {
+            border-color: #48bb78;
+            background: rgba(72, 187, 120, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .secondary-btn {
+            background: #e2e8f0;
+            color: #333;
+        }
+
+        .danger-btn {
+            background: linear-gradient(135deg, #f56565 0%, #c53030 100%);
+        }
+
+        .success-btn {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        }
+
+        .scanner-container {
+            position: relative;
+            width: 100%;
+            height: 300px;
+            background: #000;
+            border-radius: 10px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .scanner-line {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #00ff00, transparent);
+            animation: scan 2s linear infinite;
+        }
+
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+
+        .scanner-corners {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            border: 3px solid #00ff00;
+        }
+
+        .scanner-corners.tl {
+            top: 20px;
+            left: 20px;
+            border-right: none;
+            border-bottom: none;
+        }
+
+        .scanner-corners.tr {
+            top: 20px;
+            right: 20px;
+            border-left: none;
+            border-bottom: none;
+        }
+
+        .scanner-corners.bl {
+            bottom: 20px;
+            left: 20px;
+            border-right: none;
+            border-top: none;
+        }
+
+        .scanner-corners.br {
+            bottom: 20px;
+            right: 20px;
+            border-left: none;
+            border-top: none;
+        }
+
+        .info-card {
+            background: #f7fafc;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 10px 0;
+            padding: 10px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+
+        .status-indicator.active {
+            background: #48bb78;
+            animation: pulse 2s infinite;
+        }
+
+        .status-indicator.warning {
+            background: #f6ad55;
+            animation: pulse 2s infinite;
+        }
+
+        .status-indicator.expired {
+            background: #f56565;
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(72, 187, 120, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 10px rgba(72, 187, 120, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(72, 187, 120, 0);
+            }
+        }
+
+        .timer-display {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: 600;
+            margin: 20px 0;
+            font-size: 18px;
+            animation: slideIn 0.3s ease;
+        }
+
+        .timer-display.warning {
+            background: linear-gradient(135deg, #f6ad55 0%, #ed8936 100%);
+            animation: shake 0.5s ease;
+        }
+
+        .timer-display.expired {
+            background: linear-gradient(135deg, #f56565 0%, #c53030 100%);
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .security-notice {
+            background: #fef5e7;
+            border-left: 4px solid #f6ad55;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+            font-size: 14px;
+            color: #744210;
+        }
+
+        .scan-history {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .scan-item {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+
+        .scan-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 400px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .success-message {
+            text-align: center;
+            font-size: 60px;
+            margin: 20px 0;
+        }
+
+        .tab-navigation {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            flex: 1;
+            min-width: 100px;
+            padding: 10px;
+            background: #e2e8f0;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .export-options {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .export-options button {
+            flex: 1;
+        }
+
+        .worker-list, .plant-list {
+            background: #f7fafc;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 20px 0;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .list-item {
+            background: white;
+            padding: 10px 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .list-item button {
+            width: auto;
+            padding: 5px 15px;
+            font-size: 14px;
+            margin: 0;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            background: #e2e8f0;
+            color: #667eea;
+            margin-left: 10px;
+        }
+
+        .badge.success {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .registration-progress {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+        }
+
+        .progress-step {
+            flex: 1;
+            text-align: center;
+            position: relative;
+        }
+
+        .progress-step::after {
+            content: '';
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            width: 100%;
+            height: 2px;
+            background: #e2e8f0;
+            z-index: -1;
+        }
+
+        .progress-step:last-child::after {
+            display: none;
+        }
+
+        .progress-step.active .step-circle {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .progress-step.completed .step-circle {
+            background: #48bb78;
+            color: white;
+        }
+
+        .step-circle {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            color: #718096;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .step-label {
+            font-size: 12px;
+            color: #718096;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .login-screen, .registration-screen, .main-screen, .admin-screen {
+                padding: 20px;
+            }
+
+            .tab-navigation {
+                flex-direction: column;
+            }
+
+            .tab {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Login Screen -->
+        <div class="login-screen active">
+            <div class="logo">⚡</div>
+            <h1>PowerPlant Security Scanner</h1>
+            <p style="text-align: center; margin-bottom: 30px; color: #718096;">
+                Please authenticate with your fingerprint to continue
+            </p>
+            <div class="fingerprint-area" onclick="authenticateUser()">
+                👆
+            </div>
+            <p style="text-align: center; color: #a0aec0; font-size: 14px;">
+                Touch the fingerprint icon to authenticate
+            </p>
+            <button class="secondary-btn" style="margin-top: 20px;" onclick="showRegistration()">
+                📝 First Time? Register Here
+            </button>
+        </div>
+
+        <!-- Registration Screen -->
+        <div class="registration-screen">
+            <h1>Worker Registration</h1>
+            
+            <div class="registration-progress">
+                <div class="progress-step active" id="step1">
+                    <div class="step-circle">1</div>
+                    <div class="step-label">Plant</div>
+                </div>
+                <div class="progress-step" id="step2">
+                    <div class="step-circle">2</div>
+                    <div class="step-label">Worker</div>
+                </div>
+                <div class="progress-step" id="step3">
+                    <div class="step-circle">3</div>
+                    <div class="step-label">Confirm</div>
+                </div>
+            </div>
+
+            <!-- Step 1: Select Plant -->
+            <div id="regStep1" class="reg-step">
+                <h2>Select Your PowerPlant</h2>
+                <div class="form-group">
+                    <label for="plantSelect">PowerPlant Location:</label>
+                    <select id="plantSelect" onchange="checkStep1()">
+                        <option value="">-- Select Plant --</option>
+                    </select>
+                </div>
+                <button onclick="nextStep()" id="step1NextBtn" disabled>
+                    Next →
+                </button>
+                <button class="secondary-btn" onclick="backToLogin()">
+                    Cancel
+                </button>
+            </div>
+
+            <!-- Step 2: Select Worker -->
+            <div id="regStep2" class="reg-step" style="display: none;">
+                <h2>Select Your Name</h2>
+                <div class="form-group">
+                    <label for="workerSelect">Worker Name:</label>
+                    <select id="workerSelect" onchange="checkStep2()">
+                        <option value="">-- Select Your Name --</option>
+                    </select>
+                </div>
+                <button onclick="nextStep()" id="step2NextBtn" disabled>
+                    Next →
+                </button>
+                <button class="secondary-btn" onclick="previousStep()">
+                    ← Back
+                </button>
+            </div>
+
+            <!-- Step 3: Fingerprint Confirmation -->
+            <div id="regStep3" class="reg-step" style="display: none;">
+                <h2>Confirm Registration</h2>
+                <div class="info-card">
+                    <div class="info-row">
+                        <span class="info-label">Plant:</span>
+                        <span id="confirmPlant"></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Name:</span>
+                        <span id="confirmWorker"></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Worker ID:</span>
+                        <span id="confirmWorkerId"></span>
+                    </div>
+                </div>
+                <p style="text-align: center; margin: 20px 0; color: #718096;">
+                    Please confirm with your fingerprint to complete registration
+                </p>
+                <div class="fingerprint-area" onclick="confirmRegistration()" style="width: 120px; height: 120px; font-size: 50px;">
+                    👆
+                </div>
+                <button class="secondary-btn" onclick="previousStep()">
+                    ← Back
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Worker Screen -->
+        <div class="main-screen">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h1 style="margin: 0;">Scanner Active</h1>
+                <span class="status-indicator active" id="statusIndicator"></span>
+            </div>
+            
+            <div class="info-card">
+                <div class="info-row">
+                    <span class="info-label">Worker:</span>
+                    <span id="workerName">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Worker ID:</span>
+                    <span id="workerId">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Plant:</span>
+                    <span id="workerPlant">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Department:</span>
+                    <span id="workerDept">Operations</span>
+                </div>
+            </div>
+
+            <div class="timer-display" id="timerDisplay" style="display: none;">
+                ⏱️ Session Time: <span id="timerText">30s</span>
+            </div>
+
+            <div class="security-notice" id="securityNotice" style="display: none;">
+                ⚠️ Security Timer Active: You must scan within 30 seconds of authentication to prevent unauthorized use.
+            </div>
+
+            <button onclick="startScanning()" id="scanButton">
+                📷 Start QR Scan
+            </button>
+
+            <div class="scanner-container" id="scannerView" style="display: none;">
+                <div class="scanner-line"></div>
+                <div class="scanner-corners tl"></div>
+                <div class="scanner-corners tr"></div>
+                <div class="scanner-corners bl"></div>
+                <div class="scanner-corners br"></div>
+                <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; text-align: center;">
+                    <p>Point camera at QR code</p>
+                    <p style="font-size: 12px; margin-top: 10px;">Simulated Scanner</p>
+                </div>
+            </div>
+
+            <h2 style="margin-top: 30px;">Recent Scans</h2>
+            <div class="scan-history" id="scanHistory">
+                <p style="text-align: center; color: #a0aec0;">No scans yet today</p>
+            </div>
+
+            <button class="secondary-btn" onclick="switchToAdmin()">
+                🔐 Admin Mode
+            </button>
+            
+            <button class="danger-btn" onclick="logout()">
+                Logout
+            </button>
+        </div>
+
+        <!-- Admin Screen -->
+        <div class="admin-screen">
+            <h1>Admin Dashboard</h1>
+            
+            <div class="tab-navigation">
+                <div class="tab active" onclick="switchTab('overview')">Overview</div>
+                <div class="tab" onclick="switchTab('workers')">Workers</div>
+                <div class="tab" onclick="switchTab('plants')">Plants</div>
+                <div class="tab" onclick="switchTab('data')">Data</div>
+                <div class="tab" onclick="switchTab('export')">Export</div>
+            </div>
+
+            <!-- Overview Tab -->
+            <div id="overviewTab" class="tab-content">
+                <div class="info-card">
+                    <div class="info-row">
+                        <span class="info-label">Total Scans Today:</span>
+                        <span id="totalScans">0</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Active Workers:</span>
+                        <span id="activeWorkers">0</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Plants Online:</span>
+                        <span id="plantsOnline">0 / 0</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Locations Covered:</span>
+                        <span>8 / 15</span>
+                    </div>
+                </div>
+
+                <h3>Recent Activity</h3>
+                <div class="scan-history" id="adminScanHistory">
+                    <p style="text-align: center; color: #a0aec0;">No recent activity</p>
+                </div>
+            </div>
+
+            <!-- Workers Management Tab -->
+            <div id="workersTab" class="tab-content" style="display: none;">
+                <h3>Add New Worker</h3>
+                <div class="form-group">
+                    <label for="newWorkerFirstName">First Name:</label>
+                    <input type="text" id="newWorkerFirstName" placeholder="Enter first name">
+                </div>
+                <div class="form-group">
+                    <label for="newWorkerLastName">Last Name:</label>
+                    <input type="text" id="newWorkerLastName" placeholder="Enter last name">
+                </div>
+                <div class="form-group">
+                    <label for="newWorkerPlant">Assigned Plant:</label>
+                    <select id="newWorkerPlant">
+                        <option value="">-- Select Plant --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="newWorkerDept">Department:</label>
+                    <input type="text" id="newWorkerDept" placeholder="e.g., Operations, Maintenance">
+                </div>
+                <button onclick="addWorker()">➕ Add Worker</button>
+
+                <h3 style="margin-top: 30px;">Registered Workers</h3>
+                <div class="worker-list" id="workerList">
+                    <p style="text-align: center; color: #a0aec0;">No workers registered yet</p>
+                </div>
+            </div>
+
+            <!-- Plants Management Tab -->
+            <div id="plantsTab" class="tab-content" style="display: none;">
+                <h3>Add New Plant</h3>
+                <div class="form-group">
+                    <label for="newPlantName">Plant Name:</label>
+                    <input type="text" id="newPlantName" placeholder="e.g., Plant North, Plant South">
+                </div>
+                <div class="form-group">
+                    <label for="newPlantLocation">Location:</label>
+                    <input type="text" id="newPlantLocation" placeholder="e.g., City, State">
+                </div>
+                <button onclick="addPlant()">➕ Add Plant</button>
+
+                <h3 style="margin-top: 30px;">Registered Plants</h3>
+                <div class="plant-list" id="plantList">
+                    <p style="text-align: center; color: #a0aec0;">No plants registered yet</p>
+                </div>
+            </div>
+
+            <!-- Data View Tab -->
+            <div id="dataTab" class="tab-content" style="display: none;">
+                <div class="form-group">
+                    <label for="dataFilterPlant">Filter by Plant:</label>
+                    <select id="dataFilterPlant" onchange="filterData()">
+                        <option value="all">All Plants</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="dataFilterWorker">Filter by Worker:</label>
+                    <select id="dataFilterWorker" onchange="filterData()">
+                        <option value="all">All Workers</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="dataFilterDate">Filter by Date:</label>
+                    <input type="date" id="dataFilterDate" onchange="filterData()">
+                </div>
+                
+                <h3>Scan Data</h3>
+                <div class="scan-history" id="dataHistory">
+                    <p style="text-align: center; color: #a0aec0;">No scan data available</p>
+                </div>
+            </div>
+
+            <!-- Export Tab -->
+            <div id="exportTab" class="tab-content" style="display: none;">
+                <div class="info-card">
+                    <p>Export scan data to external systems</p>
+                </div>
+                <div class="export-options">
+                    <button onclick="exportData('csv')">📊 Export CSV</button>
+                    <button onclick="exportData('sharepoint')">☁️ Sync SharePoint</button>
+                </div>
+                <button class="secondary-btn" onclick="exportData('email')">
+                    📧 Email Report
+                </button>
+            </div>
+
+            <button class="secondary-btn" style="margin-top: 30px;" onclick="backToWorker()">
+                ← Back to Scanner
+            </button>
+            
+            <button class="danger-btn" onclick="logout()">
+                Logout
+            </button>
+        </div>
+
+        <!-- Success Modal -->
+        <div class="modal" id="scanModal">
+            <div class="modal-content">
+                <div class="success-message">✅</div>
+                <h2 style="text-align: center;">Scan Successful!</h2>
+                <div class="info-card" style="margin-top: 20px;">
+                    <div class="info-row">
+                        <span class="info-label">Location:</span>
+                        <span id="scannedLocation">Turbine Hall A</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Time:</span>
+                        <span id="scanTime"></span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">GPS:</span>
+                        <span id="gpsLocation">Acquiring...</span>
+                    </div>
+                </div>
+                <button onclick="closeModal()">Continue Scanning</button>
+            </div>
+        </div>
+
+        <!-- Reauthentication Modal -->
+        <div class="modal" id="reauthModal">
+            <div class="modal-content" style="text-align: center;">
+                <h2 style="color: #f56565;">Session Expired</h2>
+                <p style="margin: 20px 0;">Your 30-second security window has expired. Please re-authenticate to continue scanning.</p>
+                <div class="fingerprint-area" onclick="reauthenticate()" style="width: 120px; height: 120px; font-size: 50px;">
+                    👆
+                </div>
+                <p style="color: #718096; font-size: 14px; margin-top: 20px;">
+                    This security measure prevents unauthorized scanning
+                </p>
+                <button class="secondary-btn" onclick="cancelReauth()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Database simulation
+        let database = {
+            plants: [],
+            workers: [],
+            scans: [],
+            currentUser: null
+        };
+
+        // Session variables
+        let scanCount = 0;
+        let currentUser = null;
+        let authTimer = null;
+        let authTimeRemaining = 30;
+        let isAuthenticated = false;
+        const AUTH_WINDOW_SECONDS = 30;
+        const locations = ['Turbine Hall A', 'Control Room', 'Generator Room B', 'Cooling Tower 1', 'Transformer Station', 'Maintenance Bay'];
+        let currentRegStep = 1;
+        let registrationData = {
+            plant: null,
+            worker: null
+        };
+
+        // Initialize localStorage database
+        function initDatabase() {
+            const savedData = localStorage.getItem('powerplantDB');
+            if (savedData) {
+                database = JSON.parse(savedData);
+            } else {
+                // Initialize with sample data
+                database.plants = [
+                    { id: 'P001', name: 'Plant North', location: 'Northern Region' },
+                    { id: 'P002', name: 'Plant South', location: 'Southern Region' },
+                    { id: 'P003', name: 'Plant East', location: 'Eastern Region' },
+                    { id: 'P004', name: 'Plant West', location: 'Western Region' }
+                ];
+                database.workers = [
+                    { id: 'W001', firstName: 'John', lastName: 'Smith', plant: 'P001', department: 'Operations', registered: false },
+                    { id: 'W002', firstName: 'Jane', lastName: 'Doe', plant: 'P001', department: 'Maintenance', registered: false },
+                    { id: 'W003', firstName: 'Mike', lastName: 'Johnson', plant: 'P002', department: 'Operations', registered: false },
+                    { id: 'W004', firstName: 'Sarah', lastName: 'Williams', plant: 'P002', department: 'Security', registered: false },
+                    { id: 'W005', firstName: 'Robert', lastName: 'Brown', plant: 'P003', department: 'Operations', registered: false },
+                    { id: 'W006', firstName: 'Emily', lastName: 'Davis', plant: 'P004', department: 'Maintenance', registered: false }
+                ];
+                saveDatabase();
+            }
+            updateUI();
+        }
+
+        function saveDatabase() {
+            localStorage.setItem('powerplantDB', JSON.stringify(database));
+        }
+
+        function updateUI() {
+            // Update plant selects
+            updatePlantSelects();
+            // Update worker lists
+            updateWorkerLists();
+            // Update overview stats
+            updateOverviewStats();
+            // Update data filters
+            updateDataFilters();
+        }
+
+        function updatePlantSelects() {
+            const selects = ['plantSelect', 'newWorkerPlant', 'dataFilterPlant'];
+            selects.forEach(selectId => {
+                const select = document.getElementById(selectId);
+                if (select) {
+                    const currentValue = select.value;
+                    if (selectId === 'dataFilterPlant') {
+                        select.innerHTML = '<option value="all">All Plants</option>';
+                    } else {
+                        select.innerHTML = '<option value="">-- Select Plant --</option>';
+                    }
+                    database.plants.forEach(plant => {
+                        const option = document.createElement('option');
+                        option.value = plant.id;
+                        option.textContent = `${plant.name} - ${plant.location}`;
+                        select.appendChild(option);
+                    });
+                    select.value = currentValue;
+                }
+            });
+        }
+
+        function updateWorkerLists() {
+            // Update worker list in admin
+            const workerList = document.getElementById('workerList');
+            if (workerList) {
+                if (database.workers.length === 0) {
+                    workerList.innerHTML = '<p style="text-align: center; color: #a0aec0;">No workers registered yet</p>';
+                } else {
+                    workerList.innerHTML = database.workers.map(worker => {
+                        const plant = database.plants.find(p => p.id === worker.plant);
+                        return `
+                            <div class="list-item">
+                                <div>
+                                    <strong>${worker.firstName} ${worker.lastName}</strong>
+                                    <span class="badge">${worker.id}</span>
+                                    ${worker.registered ? '<span class="badge success">Registered</span>' : ''}
+                                    <br>
+                                    <small style="color: #718096;">
+                                        ${plant ? plant.name : 'No Plant'} - ${worker.department}
+                                    </small>
+                                </div>
+                                <button class="danger-btn" onclick="removeWorker('${worker.id}')">Remove</button>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+
+            // Update plant list
+            const plantList = document.getElementById('plantList');
+            if (plantList) {
+                if (database.plants.length === 0) {
+                    plantList.innerHTML = '<p style="text-align: center; color: #a0aec0;">No plants registered yet</p>';
+                } else {
+                    plantList.innerHTML = database.plants.map(plant => {
+                        const workerCount = database.workers.filter(w => w.plant === plant.id).length;
+                        return `
+                            <div class="list-item">
+                                <div>
+                                    <strong>${plant.name}</strong>
+                                    <span class="badge">${plant.id}</span>
+                                    <br>
+                                    <small style="color: #718096;">
+                                        ${plant.location} - ${workerCount} workers
+                                    </small>
+                                </div>
+                                <button class="danger-btn" onclick="removePlant('${plant.id}')">Remove</button>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+        }
+
+        function updateOverviewStats() {
+            document.getElementById('totalScans').textContent = database.scans.length;
+            document.getElementById('activeWorkers').textContent = database.workers.filter(w => w.registered).length;
+            document.getElementById('plantsOnline').textContent = `${database.plants.length} / 4`;
+        }
+
+        function updateDataFilters() {
+            const workerFilter = document.getElementById('dataFilterWorker');
+            if (workerFilter) {
+                const currentValue = workerFilter.value;
+                workerFilter.innerHTML = '<option value="all">All Workers</option>';
+                database.workers.forEach(worker => {
+                    const option = document.createElement('option');
+                    option.value = worker.id;
+                    option.textContent = `${worker.firstName} ${worker.lastName}`;
+                    workerFilter.appendChild(option);
+                });
+                workerFilter.value = currentValue;
+            }
+        }
+
+        // Registration Functions
+        function showRegistration() {
+            document.querySelector('.login-screen').classList.remove('active');
+            document.querySelector('.registration-screen').classList.add('active');
+            currentRegStep = 1;
+            updateRegistrationStep();
+        }
+
+        function backToLogin() {
+            document.querySelector('.registration-screen').classList.remove('active');
+            document.querySelector('.login-screen').classList.add('active');
+        }
+
+        function updateRegistrationStep() {
+            // Hide all steps
+            document.querySelectorAll('.reg-step').forEach(step => {
+                step.style.display = 'none';
+            });
+            
+            // Show current step
+            document.getElementById(`regStep${currentRegStep}`).style.display = 'block';
+            
+            // Update progress indicators
+            for (let i = 1; i <= 3; i++) {
+                const stepEl = document.getElementById(`step${i}`);
+                stepEl.classList.remove('active', 'completed');
+                if (i < currentRegStep) {
+                    stepEl.classList.add('completed');
+                } else if (i === currentRegStep) {
+                    stepEl.classList.add('active');
+                }
+            }
+            
+            // Load workers for selected plant in step 2
+            if (currentRegStep === 2) {
+                const plantId = document.getElementById('plantSelect').value;
+                const workerSelect = document.getElementById('workerSelect');
+                workerSelect.innerHTML = '<option value="">-- Select Your Name --</option>';
+                
+                const plantWorkers = database.workers.filter(w => w.plant === plantId && !w.registered);
+                plantWorkers.forEach(worker => {
+                    const option = document.createElement('option');
+                    option.value = worker.id;
+                    option.textContent = `${worker.firstName} ${worker.lastName}`;
+                    workerSelect.appendChild(option);
+                });
+            }
+            
+            // Update confirmation details in step 3
+            if (currentRegStep === 3) {
+                const plant = database.plants.find(p => p.id === registrationData.plant);
+                const worker = database.workers.find(w => w.id === registrationData.worker);
+                
+                document.getElementById('confirmPlant').textContent = plant ? `${plant.name} - ${plant.location}` : '';
+                document.getElementById('confirmWorker').textContent = worker ? `${worker.firstName} ${worker.lastName}` : '';
+                document.getElementById('confirmWorkerId').textContent = worker ? worker.id : '';
+            }
+        }
+
+        function checkStep1() {
+            const plantSelect = document.getElementById('plantSelect');
+            document.getElementById('step1NextBtn').disabled = !plantSelect.value;
+        }
+
+        function checkStep2() {
+            const workerSelect = document.getElementById('workerSelect');
+            document.getElementById('step2NextBtn').disabled = !workerSelect.value;
+        }
+
+        function nextStep() {
+            if (currentRegStep === 1) {
+                registrationData.plant = document.getElementById('plantSelect').value;
+            } else if (currentRegStep === 2) {
+                registrationData.worker = document.getElementById('workerSelect').value;
+            }
+            
+            currentRegStep++;
+            updateRegistrationStep();
+        }
+
+        function previousStep() {
+            currentRegStep--;
+            updateRegistrationStep();
+        }
+
+        function confirmRegistration() {
+            const fingerprintArea = event.target;
+            fingerprintArea.classList.add('success');
+            fingerprintArea.innerHTML = '✅';
+            
+            setTimeout(() => {
+                // Mark worker as registered
+                const worker = database.workers.find(w => w.id === registrationData.worker);
+                if (worker) {
+                    worker.registered = true;
+                    worker.fingerprintId = `FP_${Date.now()}`; // Simulate fingerprint ID
+                    database.currentUser = worker.id;
+                    saveDatabase();
+                }
+                
+                // Proceed to main screen
+                currentUser = registrationData.worker;
+                document.querySelector('.registration-screen').classList.remove('active');
+                document.querySelector('.main-screen').classList.add('active');
+                
+                // Update worker info display
+                updateWorkerDisplay();
+                
+                // Start auth timer
+                startAuthTimer();
+                
+                // Reset registration
+                fingerprintArea.classList.remove('success');
+                fingerprintArea.innerHTML = '👆';
+                currentRegStep = 1;
+                registrationData = { plant: null, worker: null };
+                
+                updateUI();
+            }, 1500);
+        }
+
+        // Authentication Functions
+        function authenticateUser() {
+            const fingerprintArea = document.querySelector('.login-screen .fingerprint-area');
+            fingerprintArea.classList.add('success');
+            fingerprintArea.innerHTML = '✅';
+            
+            // Check if user is registered (simulate fingerprint matching)
+            setTimeout(() => {
+                const registeredWorker = database.workers.find(w => w.registered && w.fingerprintId);
+                
+                if (registeredWorker) {
+                    currentUser = registeredWorker.id;
+                    database.currentUser = registeredWorker.id;
+                    saveDatabase();
+                    
+                    document.querySelector('.login-screen').classList.remove('active');
+                    document.querySelector('.main-screen').classList.add('active');
+                    
+                    updateWorkerDisplay();
+                    startAuthTimer();
+                } else {
+                    // No registered user found
+                    alert('No fingerprint match found. Please register first.');
+                    fingerprintArea.classList.remove('success');
+                    fingerprintArea.innerHTML = '👆';
+                }
+            }, 1500);
+        }
+
+        function updateWorkerDisplay() {
+            const worker = database.workers.find(w => w.id === currentUser);
+            const plant = database.plants.find(p => p.id === worker?.plant);
+            
+            if (worker) {
+                document.getElementById('workerName').textContent = `${worker.firstName} ${worker.lastName}`;
+                document.getElementById('workerId').textContent = worker.id;
+                document.getElementById('workerPlant').textContent = plant ? `${plant.name} - ${plant.location}` : 'Unknown';
+                document.getElementById('workerDept').textContent = worker.department;
+            }
+        }
+
+        function startAuthTimer() {
+            isAuthenticated = true;
+            authTimeRemaining = AUTH_WINDOW_SECONDS;
+            
+            document.getElementById('timerDisplay').style.display = 'block';
+            document.getElementById('securityNotice').style.display = 'block';
+            updateTimerDisplay();
+            
+            if (authTimer) clearInterval(authTimer);
+            
+            authTimer = setInterval(() => {
+                authTimeRemaining--;
+                updateTimerDisplay();
+                
+                if (authTimeRemaining <= 10) {
+                    document.getElementById('timerDisplay').classList.add('warning');
+                    document.getElementById('statusIndicator').className = 'status-indicator warning';
+                }
+                
+                if (authTimeRemaining <= 0) {
+                    expireAuthentication();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            document.getElementById('timerText').textContent = `${authTimeRemaining}s`;
+        }
+
+        function expireAuthentication() {
+            clearInterval(authTimer);
+            isAuthenticated = false;
+            
+            document.getElementById('timerDisplay').classList.add('expired');
+            document.getElementById('timerText').textContent = 'EXPIRED';
+            document.getElementById('statusIndicator').className = 'status-indicator expired';
+            document.getElementById('scanButton').disabled = true;
+            document.getElementById('scanButton').style.opacity = '0.5';
+            document.getElementById('scannerView').style.display = 'none';
+        }
+
+        function reauthenticate() {
+            const fingerprintArea = event.target;
+            fingerprintArea.classList.add('success');
+            fingerprintArea.innerHTML = '✅';
+            
+            setTimeout(() => {
+                document.getElementById('reauthModal').classList.remove('active');
+                
+                document.getElementById('timerDisplay').classList.remove('warning', 'expired');
+                document.getElementById('scanButton').disabled = false;
+                document.getElementById('scanButton').style.opacity = '1';
+                
+                startAuthTimer();
+                
+                fingerprintArea.classList.remove('success');
+                fingerprintArea.innerHTML = '👆';
+            }, 1500);
+        }
+
+        function cancelReauth() {
+            document.getElementById('reauthModal').classList.remove('active');
+        }
+
+        // Scanning Functions
+        function startScanning() {
+            if (!isAuthenticated) {
+                document.getElementById('reauthModal').classList.add('active');
+                return;
+            }
+            
+            const scanner = document.getElementById('scannerView');
+            scanner.style.display = 'block';
+            
+            setTimeout(() => {
+                if (isAuthenticated) {
+                    simulateScan();
+                } else {
+                    scanner.style.display = 'none';
+                    document.getElementById('reauthModal').classList.add('active');
+                }
+            }, 3000);
+        }
+
+        function simulateScan() {
+            const location = locations[Math.floor(Math.random() * locations.length)];
+            const time = new Date().toLocaleTimeString();
+            const worker = database.workers.find(w => w.id === currentUser);
+            const plant = database.plants.find(p => p.id === worker?.plant);
+            
+            document.getElementById('scannedLocation').textContent = location;
+            document.getElementById('scanTime').textContent = time;
+            
+            // Create scan record
+            const scanRecord = {
+                id: `SCAN_${Date.now()}`,
+                workerId: currentUser,
+                workerName: worker ? `${worker.firstName} ${worker.lastName}` : 'Unknown',
+                plantId: worker?.plant,
+                plantName: plant?.name || 'Unknown',
+                location: location,
+                timestamp: new Date().toISOString(),
+                gps: null,
+                authTime: new Date(Date.now() - ((AUTH_WINDOW_SECONDS - authTimeRemaining) * 1000)).toISOString()
+            };
+            
+            // Get GPS location
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const lat = position.coords.latitude.toFixed(6);
+                        const lon = position.coords.longitude.toFixed(6);
+                        document.getElementById('gpsLocation').textContent = `${lat}, ${lon}`;
+                        scanRecord.gps = `${lat}, ${lon}`;
+                        database.scans.push(scanRecord);
+                        saveDatabase();
+                    },
+                    () => {
+                        document.getElementById('gpsLocation').textContent = 'Location unavailable';
+                        database.scans.push(scanRecord);
+                        saveDatabase();
+                    }
+                );
+            } else {
+                database.scans.push(scanRecord);
+                saveDatabase();
+            }
+            
+            document.getElementById('scannerView').style.display = 'none';
+            document.getElementById('scanModal').classList.add('active');
+            
+            scanCount++;
+            updateScanHistory(scanRecord);
+            updateUI();
+            startAuthTimer();
+        }
+
+        function updateScanHistory(scanRecord) {
+            const historyDiv = document.getElementById('scanHistory');
+            const adminHistoryDiv = document.getElementById('adminScanHistory');
+            
+            if (scanCount === 1) {
+                historyDiv.innerHTML = '';
+                adminHistoryDiv.innerHTML = '';
+            }
+            
+            const scanItem = `
+                <div class="scan-item">
+                    <strong>${scanRecord.location}</strong>
+                    <br><small style="color: #718096;">${new Date(scanRecord.timestamp).toLocaleTimeString()}</small>
+                </div>
+            `;
+            
+            historyDiv.innerHTML = scanItem + historyDiv.innerHTML;
+            
+            const adminScanItem = `
+                <div class="scan-item">
+                    <strong>${scanRecord.workerName}</strong> - ${scanRecord.location}
+                    <br><small style="color: #718096;">Plant: ${scanRecord.plantName} - Just now</small>
+                </div>
+            `;
+            adminHistoryDiv.innerHTML = adminScanItem + adminHistoryDiv.innerHTML;
+        }
+
+        function closeModal() {
+            document.getElementById('scanModal').classList.remove('active');
+        }
+
+        // Admin Functions
+        function switchToAdmin() {
+            const adminCode = prompt('Enter admin code:');
+            if (adminCode === '1234' || adminCode === '') {
+                if (authTimer) clearInterval(authTimer);
+                
+                document.querySelector('.main-screen').classList.remove('active');
+                document.querySelector('.admin-screen').classList.add('active');
+                
+                updateUI();
+            } else if (adminCode) {
+                alert('Invalid admin code');
+            }
+        }
+
+        function backToWorker() {
+            document.querySelector('.admin-screen').classList.remove('active');
+            document.querySelector('.main-screen').classList.add('active');
+            
+            if (isAuthenticated && authTimeRemaining > 0) {
+                startAuthTimer();
+            }
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.style.display = 'none';
+            });
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            document.getElementById(tabName + 'Tab').style.display = 'block';
+            event.target.classList.add('active');
+            
+            if (tabName === 'data') {
+                displayScanData();
+            }
+        }
+
+        function addWorker() {
+            const firstName = document.getElementById('newWorkerFirstName').value.trim();
+            const lastName = document.getElementById('newWorkerLastName').value.trim();
+            const plant = document.getElementById('newWorkerPlant').value;
+            const department = document.getElementById('newWorkerDept').value.trim();
+            
+            if (!firstName || !lastName || !plant || !department) {
+                alert('Please fill in all fields');
+                return;
+            }
+            
+            const newWorker = {
+                id: `W${String(database.workers.length + 1).padStart(3, '0')}`,
+                firstName: firstName,
+                lastName: lastName,
+                plant: plant,
+                department: department,
+                registered: false
+            };
+            
+            database.workers.push(newWorker);
+            saveDatabase();
+            updateUI();
+            
+            // Clear form
+            document.getElementById('newWorkerFirstName').value = '';
+            document.getElementById('newWorkerLastName').value = '';
+            document.getElementById('newWorkerPlant').value = '';
+            document.getElementById('newWorkerDept').value = '';
+            
+            alert(`Worker ${firstName} ${lastName} added successfully!`);
+        }
+
+        function removeWorker(workerId) {
+            if (confirm('Are you sure you want to remove this worker?')) {
+                database.workers = database.workers.filter(w => w.id !== workerId);
+                saveDatabase();
+                updateUI();
+            }
+        }
+
+        function addPlant() {
+            const name = document.getElementById('newPlantName').value.trim();
+            const location = document.getElementById('newPlantLocation').value.trim();
+            
+            if (!name || !location) {
+                alert('Please fill in all fields');
+                return;
+            }
+            
+            const newPlant = {
+                id: `P${String(database.plants.length + 1).padStart(3, '0')}`,
+                name: name,
+                location: location
+            };
+            
+            database.plants.push(newPlant);
+            saveDatabase();
+            updateUI();
+            
+            // Clear form
+            document.getElementById('newPlantName').value = '';
+            document.getElementById('newPlantLocation').value = '';
+            
+            alert(`Plant ${name} added successfully!`);
+        }
+
+        function removePlant(plantId) {
+            const hasWorkers = database.workers.some(w => w.plant === plantId);
+            if (hasWorkers) {
+                alert('Cannot remove plant with assigned workers. Please reassign workers first.');
+                return;
+            }
+            
+            if (confirm('Are you sure you want to remove this plant?')) {
+                database.plants = database.plants.filter(p => p.id !== plantId);
+                saveDatabase();
+                updateUI();
+            }
+        }
+
+        function displayScanData() {
+            const dataHistory = document.getElementById('dataHistory');
+            const plantFilter = document.getElementById('dataFilterPlant').value;
+            const workerFilter = document.getElementById('dataFilterWorker').value;
+            const dateFilter = document.getElementById('dataFilterDate').value;
+            
+            let filteredScans = database.scans;
+            
+            if (plantFilter !== 'all') {
+                filteredScans = filteredScans.filter(s => s.plantId === plantFilter);
+            }
+            
+            if (workerFilter !== 'all') {
+                filteredScans = filteredScans.filter(s => s.workerId === workerFilter);
+            }
+            
+            if (dateFilter) {
+                const filterDate = new Date(dateFilter).toDateString();
+                filteredScans = filteredScans.filter(s => 
+                    new Date(s.timestamp).toDateString() === filterDate
+                );
+            }
+            
+            if (filteredScans.length === 0) {
+                dataHistory.innerHTML = '<p style="text-align: center; color: #a0aec0;">No scan data matches the filters</p>';
+            } else {
+                dataHistory.innerHTML = filteredScans.map(scan => `
+                    <div class="scan-item">
+                        <strong>${scan.workerName}</strong> - ${scan.location}
+                        <br>Plant: ${scan.plantName}
+                        <br>Time: ${new Date(scan.timestamp).toLocaleString()}
+                        <br>GPS: ${scan.gps || 'N/A'}
+                    </div>
+                `).join('');
+            }
+        }
+
+        function filterData() {
+            displayScanData();
+        }
+
+        function exportData(format) {
+            const data = {
+                date: new Date().toISOString(),
+                totalScans: database.scans.length,
+                scans: database.scans,
+                format: format
+            };
+            
+            if (format === 'csv') {
+                let csv = 'Plant,Worker ID,Worker Name,Location,Time,GPS,Auth Time\n';
+                database.scans.forEach(scan => {
+                    csv += `${scan.plantName},${scan.workerId},${scan.workerName},${scan.location},${scan.timestamp},${scan.gps || 'N/A'},${scan.authTime}\n`;
+                });
+                
+                const blob = new Blob([csv], { type: 'text/csv' });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `scan_report_${new Date().toISOString()}.csv`;
+                a.click();
+            } else if (format === 'sharepoint') {
+                alert('Syncing to SharePoint...\n\nData includes:\n' + 
+                    `- ${database.scans.length} total scans\n` +
+                    `- ${database.plants.length} plants\n` +
+                    `- ${database.workers.length} workers\n\n` +
+                    'In production, this would connect to your SharePoint API.');
+            } else if (format === 'email') {
+                alert('Report sent to admin@powerplant.com\n\nIn production, this would send via your email service.');
+            }
+            
+            console.log('Exporting data:', data);
+        }
+
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                if (authTimer) clearInterval(authTimer);
+                isAuthenticated = false;
+                
+                document.querySelector('.main-screen').classList.remove('active');
+                document.querySelector('.admin-screen').classList.remove('active');
+                document.querySelector('.registration-screen').classList.remove('active');
+                document.querySelector('.login-screen').classList.add('active');
+                
+                // Reset UI
+                document.querySelector('.login-screen .fingerprint-area').classList.remove('success');
+                document.querySelector('.login-screen .fingerprint-area').innerHTML = '👆';
+                document.getElementById('timerDisplay').style.display = 'none';
+                document.getElementById('securityNotice').style.display = 'none';
+                document.getElementById('timerDisplay').classList.remove('warning', 'expired');
+                document.getElementById('scanButton').disabled = false;
+                document.getElementById('scanButton').style.opacity = '1';
+                document.getElementById('statusIndicator').className = 'status-indicator active';
+                
+                currentUser = null;
+                scanCount = 0;
+                document.getElementById('scanHistory').innerHTML = '<p style="text-align: center; color: #a0aec0;">No scans yet today</p>';
+            }
+        }
+
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', () => {
+            initDatabase();
+        });
+
+        // Service Worker for PWA functionality
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(err => {
+                console.log('Service Worker registration failed:', err);
+            });
+        }
+    </script>
